@@ -87,12 +87,28 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#231806
 .sec{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
 .lbl{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
 .field{width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line, #444);background:rgba(0,0,0,.25);color:inherit}
-.seg{display:inline-flex;gap:6px}.seg button.on{background:var(--accent);border-color:var(--accent);color:#231806;font-weight:600}
-.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}
-.styles .style{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:11.5px}
-.styles .style canvas{width:32px;height:56px;image-rendering:pixelated}
-.styles .style.on{outline:2px solid var(--accent);outline-offset:-2px}
-.styles .style:disabled{opacity:.4;cursor:not-allowed}
+.lookgrid{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.previews{display:flex;gap:10px}
+.previews>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 10px 8px}
+#pvWalk{width:64px;height:128px;image-rendering:pixelated}#pvDesk{width:96px;height:128px;image-rendering:pixelated}
+.picks{flex:1;min-width:230px}
+.pick{display:grid;grid-template-columns:100px 32px 1fr 32px;align-items:center;gap:6px;margin-top:8px}
+.pick .pl{font-size:12.5px;color:var(--muted)}
+.pick .pv{text-align:center;font-size:13.5px;font-weight:600;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .arr{padding:4px 0;font-size:18px;line-height:1.2}
+.pick .arr:disabled{opacity:.35;cursor:default}
+#lookRandom{margin-top:12px}
+.pbtn{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:10px;line-height:0}
+.pbtn .pen{position:absolute;right:-4px;bottom:-4px;font-size:11px;line-height:1;background:var(--accent);color:#231806;border-radius:999px;padding:3px 4px;opacity:0;transition:opacity .15s}
+.pbtn:hover .pen,.pbtn:focus-visible .pen{opacity:1}
+.pbtn:hover .portrait{outline:2px solid var(--accent);outline-offset:1px}
+.role{font:600 11.5px/1 system-ui,sans-serif;padding:4px 9px;border-radius:999px;margin-left:8px;vertical-align:middle;background:var(--panel2);border:1px solid var(--line);color:var(--muted);cursor:pointer;letter-spacing:0}
+.role.mgr{background:rgba(217,119,87,.95);border-color:transparent;color:#fff}
+.role:hover{filter:brightness(1.15)}
+.rolemenu{position:absolute;z-index:5;margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px;min-width:200px}
+.rolemenu[hidden]{display:none}
+.rolemenu button{text-align:left}
+.rolemenu .rm-note{font-size:11.5px;color:var(--muted);padding:2px 6px 4px;max-width:240px}
 .empty{color:var(--muted);font-size:13.5px;padding:6px 0}
 /* pasted images, slash-command menu, command output */
 .atts{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px}
@@ -169,7 +185,7 @@ function demoApi(p, opt) {
     W('tokens', 'Design tokens audit', 'working'), ...DEMO_HIRES,
   ], manager: DEMO_MGR.sid, looks: { ...DEMO_LOOKS }, usage: { session: { pct: 23, resetsAt: now + 134 * m }, week: { pct: 41, resetsAt: now + 3 * 864e5 }, at: now } });
   if (p.startsWith('/api/manager')) { DEMO_MGR.sid = JSON.parse(opt.body).sessionId; return Promise.resolve({ ok: true }); }
-  if (p.startsWith('/api/look')) { const b = JSON.parse(opt.body); if (!b.name && !b.cast) delete DEMO_LOOKS[b.sessionId]; else DEMO_LOOKS[b.sessionId] = { name: b.name || null, cast: b.cast || null }; return Promise.resolve({ ok: true }); }
+  if (p.startsWith('/api/look')) { const b = JSON.parse(opt.body); if (!b.name && !b.cast && !b.parts) delete DEMO_LOOKS[b.sessionId]; else DEMO_LOOKS[b.sessionId] = { name: b.name || null, cast: b.cast || null, parts: b.parts || null }; return Promise.resolve({ ok: true }); }
   if (p.startsWith('/api/image')) return Promise.resolve({ path: '/tmp/corner-office-images/demo.png' });
   if (p.startsWith('/api/commands')) return Promise.resolve({ commands: [{ name: 'release-notes', desc: 'your command' }] });
   if (p.startsWith('/api/folders')) return Promise.resolve({ folders: ['~/projects/web-app', '~/projects/mobile', '~'] });
@@ -236,11 +252,7 @@ const SPOT_DEFS = {
 // sprite sheet -> the worker's first name (picked to match how each character looks)
 const CAST_NAMES = {"baker_theo": "Theo", "barista_ivy": "Ivy", "barista_max": "Max", "elder_walt": "Walter", "guest_amira": "Amira", "guest_emma": "Emma", "guest_kai": "Kai", "guest_leo": "Leo", "guest_nia": "Nia", "guest_ruby": "Ruby", "guest_sam": "Sam", "guest_yuki": "Yuki", "npc_artist": "Anna", "npc_athlete": "Marcus", "npc_baker_b": "Clara", "npc_barber": "Hugo", "npc_biker": "Jack", "npc_chef": "Diego", "npc_cosplayer": "Mia", "npc_courier": "Ben", "npc_doctor": "Daniel", "npc_farmer": "Tom", "npc_florist": "Rosie", "npc_gamer": "Ethan", "npc_gardener": "Oliver", "npc_grandma": "Margaret", "npc_grandpa": "George", "npc_nurse": "Grace", "npc_rocker": "Rex", "npc_singer": "Zara", "npc_student_a": "Elsa", "npc_student_b": "Bella", "npc_traveler": "Lucas", "npc_waiter": "Noah", "npc_waitress": "Lily"};
 const CAST = Object.keys(CAST_NAMES);
-// which characters show under Woman / Man when you restyle a worker
-const MEN = new Set(['baker_theo', 'barista_max', 'elder_walt', 'guest_kai', 'guest_leo', 'guest_sam', 'npc_athlete', 'npc_barber', 'npc_biker', 'npc_chef',
-  'npc_courier', 'npc_doctor', 'npc_farmer', 'npc_gamer', 'npc_gardener', 'npc_grandpa', 'npc_rocker', 'npc_traveler', 'npc_waiter']);
-const genderOf = c => MEN.has(c) ? 'man' : 'woman';
-let looks = {};                  // sessionId -> {name, cast} you picked (from the server)
+let looks = {};                  // sessionId -> {name, cast, parts} you picked (from the server)
 const DIRS = ['down', 'left', 'right', 'up'];
 const CHAR_ANIMS = { idle: [0, 4, 4], walk: [4, 6, 10], sit: [8, 1, 1], carry: [12, 6, 10], run: [16, 6, 14], wave: [20, 4, 7],
   cheer: [24, 4, 7], phone: [28, 4, 4], sleep: [32, 4, 3], pickup: [36, 4, 6] };
@@ -473,15 +485,25 @@ function makeWorker(wd) {
     justFinished: false, bubble: null, greetCd: 0 };
   const look = lookOf(wd);
   setCast(w, look.cast || castFor(wd.id)); w.person = look.name || CAST_NAMES[w.cast];
+  w.lookKey = ''; dress(w, look.parts); w.look = look;
   w.seat = claimSeat(w);
   return w;
 }
 
-const lookOf = wd => { const l = (wd.sessionId && looks[wd.sessionId]) || {}; return { name: l.name || null, cast: CAST_NAMES[l.cast] ? l.cast : null }; };
-function setCast(o, cast) {
-  if (o.cast === cast) return; o.cast = cast;
-  img(`/assets/chars/${cast}.png`).then(i => { if (o.cast === cast) o.sheet = i; });
-  img(`/assets/actions/${cast}.png`).then(i => { if (o.cast === cast) o.act = i; });
+const lookOf = wd => { const l = (wd.sessionId && looks[wd.sessionId]) || {}; return { name: l.name || null, cast: CAST_NAMES[l.cast] ? l.cast : null, parts: l.parts || null }; };
+const partsKey = p => p ? [p.body, p.hair, p.outfit, p.acc || ''].join('|') : '';
+function loadCast(o) {
+  const c = o.cast;
+  img(`/assets/chars/${c}.png`).then(i => { if (o.cast === c && !o.lookKey) o.sheet = i; });
+  img(`/assets/actions/${c}.png`).then(i => { if (o.cast === c && !o.lookKey) o.act = i; });
+}
+function setCast(o, cast) { if (o.cast === cast) return; o.cast = cast; loadCast(o); }
+// a custom head-to-toe look (or back to their own outfit when parts is null)
+function dress(o, parts) {
+  const key = partsKey(parts); if (o.lookKey === key) return;
+  const was = o.lookKey; o.lookKey = key;
+  if (!parts) { if (was) loadCast(o); return; }
+  customSprites(parts).then(sp => { if (o.lookKey === key) { o.sheet = sp.sheet; o.act = sp.act; } }).catch(e => console.warn('look:', e.message));
 }
 // bring everyone in line with the saved looks; whoever was wearing a claimed outfit gets another one
 function applyLooks() {
@@ -491,8 +513,82 @@ function applyLooks() {
       for (const o of [...workers.values(), ...guests]) if (o !== w && o.cast === l.cast) { o.cast = null; setCast(o, castFor(o.id)); if (!o.guest) o.person = lookOf(o.data).name || CAST_NAMES[o.cast]; }
       setCast(w, l.cast);
     } else if (!l.cast && w.look && w.look.cast) setCast(w, castFor(w.id));     // went back to the default outfit
+    dress(w, l.parts);
     w.person = l.name || CAST_NAMES[w.cast]; w.look = l;
   }
+}
+
+// ---- custom characters, built in the browser from the pack's layers (public/atlas/people.*)
+let PEOPLE = null;
+const loadPeople = () => PEOPLE || (PEOPLE = (async () => {
+  const meta = await (await fetch('/atlas/people.json')).json();
+  const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('character parts missing')); i.src = '/atlas/' + meta.image; });
+  return { ...meta, im };
+})().catch(e => { PEOPLE = null; throw e; }));
+async function layer(name) {
+  const P = await loadPeople(), key = 'layer:' + name; if (imgs[key]) return imgs[key];
+  const f = P.frames[name]; if (!f) throw new Error('unknown part ' + name);
+  const c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
+  c.getContext('2d').drawImage(P.im, f[0], f[1], P.w, P.h, 0, 0, P.w, P.h);
+  return imgs[key] = c;
+}
+const px32 = new WeakMap();
+const data32 = c => { let d = px32.get(c); if (!d) { d = new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer); px32.set(c, d); } return d; };
+function stack(cs, w = 96, h = 1280) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); for (const x of cs) g.drawImage(x, 0, 0); return c; }
+const lum = c => .3 * (c & 255) + .59 * (c >> 8 & 255) + .11 * (c >> 16 & 255);
+const sprites = {};
+const customSprites = parts => sprites[partsKey(parts)] || (sprites[partsKey(parts)] = buildSprites(parts).catch(e => { delete sprites[partsKey(parts)]; throw e; }));
+// The pack only has desk animations (typing, talking, carrying files) for its premade people. For a custom look we take
+// a premade "donor" in the same kind of outfit, keep only what its arms do, recolour them to our skin and outfit,
+// and lay them over our own seated frame. Our hair and accessory go back on top.
+async function buildSprites(r) {
+  const P = await loadPeople();
+  const L = await Promise.all(['body_' + r.body, 'outfit_' + r.outfit, 'hair_' + r.hair].concat(r.acc ? ['accessory_' + r.acc] : []).map(layer));
+  const sheet = stack(L), top = stack(L.slice(2));
+  const style = o => o.replace(/_[^_]+$/, '');
+  const cands = CAST.filter(c => P.recipes[c] && style(P.recipes[c].outfit) === style(r.outfit));
+  const donor = cands.find(c => !P.recipes[c].acc) || cands[0];
+  if (!donor) return { sheet, act: null };
+  const dr = P.recipes[donor];
+  const [dAct, dSheet, dBody, tBody, dOut, tOut, ...dHL] = await Promise.all([img(`/assets/actions/${donor}.png`), img(`/assets/chars/${donor}.png`),
+    layer('body_' + dr.body), layer('body_' + r.body), layer('outfit_' + dr.outfit), layer('outfit_' + r.outfit),
+    layer('hair_' + dr.hair), ...(dr.acc ? [layer('accessory_' + dr.acc)] : [])]);
+  const map = new Map(), shared = new Set();
+  const pair = (a, b) => {
+    const A = data32(a), B = data32(b);
+    for (let i = 0; i < A.length; i++) if (A[i] >>> 24 && A[i] === B[i]) shared.add(A[i]);
+    for (let i = 0; i < A.length; i++) { const x = A[i], y = B[i]; if (x >>> 24 && y >>> 24 && x !== y && !shared.has(x) && !map.has(x)) map.set(x, y); }
+  };
+  pair(dBody, tBody); pair(dOut, tOut);
+  const A = data32(dAct), S = data32(dSheet), T = data32(sheet), H = data32(top), DH = data32(stack(dHL));
+  const dhc = new Set(); for (const c of DH) if (c >>> 24) dhc.add(c);
+  const AW = dAct.width, out = new Uint32Array(dAct.width * dAct.height);
+  for (const [arow, crow, cyc] of [[0, 8, 0], [4, 8, 0], [8, 12, 1]]) for (let d = 0; d < 4; d++) for (let f = 0; f < 6; f++) {
+    const ax = f * 24, ay = (arow + d) * 32, sx = (cyc ? f : 0) * 16, sy = (crow + d) * 32;
+    const a = i => A[(ay + (i / 24 | 0)) * AW + ax + i % 24];
+    const at = (arr, i) => { const x = i % 24 - 4; return x < 0 || x >= 16 ? 0 : arr[(sy + (i / 24 | 0)) * 96 + sx + x]; };
+    let any = false; for (let i = 0; i < 768 && !any; i++) any = !!(a(i) >>> 24); if (!any) continue;
+    const tp = new Uint32Array(768), cand = new Map();
+    for (let i = 0; i < 768; i++) {
+      tp[i] = at(T, i); const av = a(i), s = at(S, i);
+      if (av === s) continue;
+      if (av >>> 24 && s >>> 24 && lum(av) < 70 && lum(s) < 70) continue;           // only the outline shade changed
+      if (at(DH, i) >>> 24 || (av >>> 24 && dhc.has(av))) continue;                  // the donor's hair: keep ours
+      cand.set(i, av);
+    }
+    const body = new Set([...cand].filter(([, v]) => v >>> 24 && lum(v) >= 70).map(([i]) => i));
+    const near = i => [-1, 1, -24, 24, -25, -23, 23, 25].some(o => body.has(i + o));
+    const arm = new Set();
+    for (const [i, v] of cand) {
+      if (v >>> 24 && lum(v) < 70 && !near(i)) continue;                             // stray outline from the donor's head
+      tp[i] = v >>> 24 ? (map.get(v) ?? v) : 0; if (v >>> 24) arm.add(i);
+    }
+    for (let i = 0; i < 768; i++) { const h = at(H, i); if (h >>> 24 === 255 && !(d !== 3 && arm.has(i))) tp[i] = h; }   // arms in front, except from behind
+    for (let i = 0; i < 768; i++) out[(ay + (i / 24 | 0)) * AW + ax + i % 24] = tp[i];
+  }
+  const act = document.createElement('canvas'); act.width = dAct.width; act.height = dAct.height;
+  act.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(out.buffer), act.width, act.height), 0, 0);
+  return { sheet, act };
 }
 
 function seatSteps(w, anim, extra = {}) {
@@ -722,48 +818,74 @@ async function setManager(w) {
   catch (e) { toast(e.message, true); }
 }
 
-// ---- rename / restyle a worker
-function openLook(w) {
+// ---- rename / restyle a worker, head to toe
+const SKINS = ['light', 'peach', 'tan', 'brown', 'deep'];
+const nice = v => v ? v.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : 'None';
+const splitPart = v => { const i = v.lastIndexOf('_'); return i < 0 ? [v, ''] : [v.slice(0, i), v.slice(i + 1)]; };
+async function openLook(w) {
+  let P; try { P = await loadPeople(); } catch (e) { return toast('Couldn’t load the character parts: ' + e.message, true); }
   clearInterval(chatTimer); chatTimer = null;
   dialog = { type: 'look', wid: w.id };
-  let pick = w.cast, gender = genderOf(w.cast);
-  const takenBy = c => [...workers.values()].find(o => o !== w && !o.leaving && o.cast === c);   // guests just change clothes
-  openShell({ w, name: 'Name &amp; look', sub: `Change how <b>${esc(w.person)}</b> appears in the office. Only you see this; their Claude session isn’t changed.` }, `
-    <label class="lbl" for="lookName">Name</label>
-    <input id="lookName" class="field" maxlength="24" autocomplete="off" value="${esc(w.look && w.look.name || '')}">
-    <div class="lbl">Gender</div>
-    <div class="seg" id="lookGender"><button data-g="woman">Woman</button><button data-g="man">Man</button></div>
-    <div class="lbl">Style</div>
-    <div class="styles" id="lookStyles"></div>`, { after: `
+  const l = lookOf(w.data);
+  const r = { acc: '', ...(l.parts || P.recipes[w.cast] || P.recipes[CAST[0]]) };
+  const keepColour = (kind, style, colour) => { const cs = P.parts[kind][style]; return style + '_' + (cs.includes(colour) ? colour : cs[0]); };
+  const ROWS = [   // head to toe
+    ['Hair', () => Object.keys(P.parts.hair), () => splitPart(r.hair)[0], v => r.hair = keepColour('hair', v, splitPart(r.hair)[1])],
+    ['Hair colour', () => P.parts.hair[splitPart(r.hair)[0]], () => splitPart(r.hair)[1], v => r.hair = splitPart(r.hair)[0] + '_' + v],
+    ['Accessory', () => ['', ...P.parts.acc], () => r.acc, v => r.acc = v],
+    ['Skin', () => SKINS.filter(b => P.parts.body.includes(b)), () => r.body, v => r.body = v],
+    ['Outfit', () => Object.keys(P.parts.outfit), () => splitPart(r.outfit)[0], v => r.outfit = keepColour('outfit', v, splitPart(r.outfit)[1])],
+    ['Outfit colour', () => P.parts.outfit[splitPart(r.outfit)[0]], () => splitPart(r.outfit)[1], v => r.outfit = splitPart(r.outfit)[0] + '_' + v],
+  ];
+  openShell({ w, name: 'Name &amp; look', sub: `Only changes how <b>${esc(w.person)}</b> looks in the office. Their Claude session stays the same.` }, `
+    <div class="lookgrid">
+      <div class="previews"><div><canvas id="pvWalk" width="16" height="32"></canvas><span>Walking</span></div><div><canvas id="pvDesk" width="24" height="32"></canvas><span>At the desk</span></div></div>
+      <div class="picks">
+        <label class="lbl" for="lookName">Name</label>
+        <input id="lookName" class="field" maxlength="24" autocomplete="off" placeholder="${esc(CAST_NAMES[w.cast])}" value="${esc(l.name || '')}">
+        ${ROWS.map(([label], i) => `<div class="pick"><span class="pl">${label}</span><button class="arr" data-i="${i}" data-d="-1" aria-label="Previous ${label.toLowerCase()}">‹</button><span class="pv" id="pv${i}"></span><button class="arr" data-i="${i}" data-d="1" aria-label="Next ${label.toLowerCase()}">›</button></div>`).join('')}
+        <button id="lookRandom" class="ghost">🎲 Surprise me</button>
+      </div>
+    </div>`, { after: `
     <div class="actions"><button class="primary" id="lookSave">Save</button><button id="lookReset">Reset to default</button><button id="lookBack">Cancel</button></div>` });
-  const nameEl = $('lookName');
+  let cur = null;
   const render = () => {
-    nameEl.placeholder = CAST_NAMES[pick];
-    $('lookGender').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === gender));
-    const box = $('lookStyles'); box.innerHTML = '';
-    for (const c of CAST.filter(c => genderOf(c) === gender)) {
-      const t = takenBy(c), b = document.createElement('button');
-      b.className = 'style' + (c === pick ? ' on' : ''); b.disabled = !!t;
-      b.title = t ? `${t.person} is wearing this` : CAST_NAMES[c];
-      const cv2 = document.createElement('canvas'); cv2.width = 16; cv2.height = 28;
-      img(`/assets/chars/${c}.png`).then(i => cv2.getContext('2d').drawImage(i, 0, 3, 16, 28, 0, 0, 16, 28));
-      b.append(cv2, Object.assign(document.createElement('span'), { textContent: t ? t.person : CAST_NAMES[c] }));
-      b.onclick = () => { pick = c; render(); };
-      box.appendChild(b);
-    }
+    ROWS.forEach(([, opts, get], i) => { $('pv' + i).textContent = nice(get()); const one = opts().length < 2;
+      document.querySelectorAll(`.arr[data-i="${i}"]`).forEach(b => b.disabled = one); });
+    const key = partsKey(r); customSprites({ ...r }).then(sp => { if (partsKey(r) === key) cur = sp; }).catch(e => toast(e.message, true));
   };
-  $('lookGender').onclick = e => { const g = e.target.dataset && e.target.dataset.g; if (g && g !== gender) { gender = g; render(); } };
-  const save = async (name, cast) => {
-    try { await api('/api/look', { method: 'POST', body: JSON.stringify({ sessionId: w.data.sessionId, name, cast }) });
-      if (name || cast) looks[w.data.sessionId] = { name: name || null, cast: cast || null }; else delete looks[w.data.sessionId];
-      applyLooks(); w.sheet = await img(`/assets/chars/${w.cast}.png`); toast(name || cast ? `Say hi to ${w.person}` : `${w.person} is back to their default look`); openWorker(w.id, false); }
+  document.querySelector('.picks').addEventListener('click', e => {
+    const b = e.target.closest('.arr'); if (!b) return;
+    const [, opts, get, set] = ROWS[+b.dataset.i], o = opts(), i = o.indexOf(get());
+    set(o[(i + +b.dataset.d + o.length) % o.length]); render();
+  });
+  $('lookRandom').onclick = () => { for (const [, opts, , set] of ROWS) { const o = opts(); set(o[Math.floor(Math.random() * o.length)]); } if (Math.random() < .5) r.acc = ''; render(); };
+  const walk = $('pvWalk').getContext('2d'), desk = $('pvDesk').getContext('2d');
+  const tick = t => {
+    if (!dialog || dialog.type !== 'look' || dialog.wid !== w.id) return;
+    walk.clearRect(0, 0, 16, 32); desk.clearRect(0, 0, 24, 32);
+    if (cur) {
+      const d = Math.floor(t / 1600) % 4;
+      walk.drawImage(cur.sheet, Math.floor(t / 100) % 6 * 16, (4 + d) * 32, 16, 32, 0, 0, 16, 32);
+      if (cur.act) { const talk = Math.floor(t / 4000) % 2; desk.drawImage(cur.act, Math.floor(t / (talk ? 200 : 125)) % 4 * 24, (talk ? 4 : 0) * 32, 24, 32, 0, 0, 24, 32); }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const nameEl = $('lookName');
+  const save = async (name, parts) => {
+    try { await api('/api/look', { method: 'POST', body: JSON.stringify({ sessionId: w.data.sessionId, name, parts, cast: parts ? l.cast || '' : '' }) });
+      if (name || parts) looks[w.data.sessionId] = { name: name || null, cast: parts ? l.cast : null, parts }; else delete looks[w.data.sessionId];
+      applyLooks();
+      if (parts) { const sp = await customSprites(parts); w.sheet = sp.sheet; w.act = sp.act; } else w.sheet = await img(`/assets/chars/${w.cast}.png`);
+      toast(name || parts ? `Say hi to ${w.person}` : `${w.person} is back to their default look`); openWorker(w.id, false); }
     catch (e) { toast(e.message, true); }
   };
-  $('lookSave').onclick = () => save(nameEl.value.trim(), pick);
-  $('lookReset').onclick = () => save('', '');
+  $('lookSave').onclick = () => save(nameEl.value.trim(), { ...r });
+  $('lookReset').onclick = () => save('', null);
   $('lookBack').onclick = () => openWorker(w.id, false);
   nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('lookSave').click(); } });
-  render(); nameEl.focus();
+  render();
 }
 
 function stepGuests(dt, now) {
@@ -1095,6 +1217,7 @@ function interact() {
 window.addEventListener('keydown', e => {
   const typing = /^(TEXTAREA|INPUT)$/.test(e.target.tagName);
   if (e.key === 'Escape') {
+    const rm = $('roleMenu'); if (rm && !rm.hidden) { rm.hidden = true; e.preventDefault(); return; }
     if (typing) { e.target.blur(); cv.focus(); e.preventDefault(); return; }   // first Esc: back to walking
     if (dialog) { closeDialog(); e.preventDefault(); } return;
   }
@@ -1114,6 +1237,7 @@ cv.addEventListener('click', ev => {
 });
 // clicking anywhere else outside the panel closes it too (header buttons keep working)
 document.addEventListener('mousedown', ev => {
+  const rm = $('roleMenu'); if (rm && !rm.hidden && !ev.target.closest('#roleMenu, #roleBtn')) rm.hidden = true;
   if (!dialog || ev.target === cv || $('dlg').contains(ev.target) || ev.target.closest('button, a, input, textarea')) return;
   closeDialog();
 });
@@ -1154,11 +1278,14 @@ function portrait(w) {
 }
 function openShell(head, bodyHtml, opts = {}) {
   const d = $('dlg'); d.classList.remove('hidden'); resize();
-  d.innerHTML = `<div class="dhead"><span id="pslot"></span><div><div class="dname">${head.name}</div><div class="dsub">${head.sub || ''}</div></div>
+  d.innerHTML = `<div class="dhead"><span id="pslot"></span><div><div class="dname">${head.name}${head.badge || ''}</div>${head.menu || ''}<div class="dsub">${head.sub || ''}</div></div>
     <button class="xbtn" id="xbtn">Close · Esc</button></div>
     ${head.greet ? `<div class="greet">${esc(head.greet)}</div>` : ''}
     <div class="dbody" id="dbody">${bodyHtml}</div>${opts.after || ''}`;
-  $('pslot').replaceWith(portrait(head.w));
+  const pic = portrait(head.w);
+  if (head.onPortrait) { const b = document.createElement('button'); b.className = 'pbtn'; b.title = 'Change name & look'; b.setAttribute('aria-label', 'Change name and look');
+    b.append(pic, Object.assign(document.createElement('span'), { className: 'pen', textContent: '✎' })); b.onclick = head.onPortrait; $('pslot').replaceWith(b); }
+  else $('pslot').replaceWith(pic);
   $('xbtn').onclick = closeDialog;
 }
 function closeDialog() {
@@ -1187,12 +1314,16 @@ function openWorker(id, greet, via) {
   const room = ROOM_NAME[homeRoom(w)];
   const sub = `<b>${esc(wd.name)}</b> · ${isMgr(w) ? 'Office manager · ' : ''}${room} · <span class="st" style="color:${MOOD_COLOR[m]}">${MOOD_LABEL[m]}</span>${wd.inMenu ? ' · has a menu open in the terminal' : ''}${wd.startedAt ? ' · started ' + ago(wd.startedAt) : ''}`;
   if (wd.chat) {
-    openShell({ w, name: esc(w.person), sub, greet: line }, '<div class="empty">Opening the conversation…</div>', { after: `
+    const badge = `<button class="role${isMgr(w) ? ' mgr' : ''}" id="roleBtn" aria-haspopup="true" title="Change role">${isMgr(w) ? 'Office manager' : 'Team member'} ▾</button>`;
+    const roleMenu = `<div class="rolemenu" id="roleMenu" hidden>${isMgr(w)
+      ? `<div class="rm-note">${esc(w.person)} runs your office from the desk in the CEO room.</div><button id="mgrBtn">Back to a regular desk</button>`
+      : `<div class="rm-note">The office manager sits in your room and tells you who needs you.</div><button id="mgrBtn">Make office manager</button>`}</div>`;
+    openShell({ w, name: esc(w.person), badge, menu: roleMenu, sub, greet: line, onPortrait: () => openLook(w) }, '<div class="empty">Opening the conversation…</div>', { after: `
       <div class="atts" id="atts"></div>
       <div class="composewrap"><div class="slash" id="slash" hidden></div>
       <div class="compose"><textarea id="msg" placeholder="" rows="1"></textarea><button class="primary" id="send">Send</button></div></div>
       <div class="hint">Enter sends · Shift+Enter new line · / commands · ⌘V images · Esc back to walking · goes into its iTerm tab as you${wd.status === 'working' ? ' · it’s busy, so your message will queue' : ''}</div>
-      <div class="actions">${signBtn(w)}<button id="openTerm">Open terminal</button><button id="mgrBtn">${isMgr(w) ? 'Back to a regular desk' : 'Make office manager'}</button><button id="lookBtn">✎ Name &amp; look</button>${wd.webUrl ? `<a class="btn" href="${esc(wd.webUrl)}" target="_blank" rel="noopener">Open on claude.ai</a>` : ''}</div>` });
+      <div class="actions">${signBtn(w)}<button id="openTerm">Open terminal</button>${wd.webUrl ? `<a class="btn" href="${esc(wd.webUrl)}" target="_blank" rel="noopener">Open on claude.ai</a>` : ''}</div>` });
     const ta = $('msg');
     ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; });
     const atts = [];                                    // pasted images: {path, url, el}
@@ -1252,7 +1383,7 @@ function openWorker(id, greet, via) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     });
     $('mgrBtn').onclick = () => setManager(w);
-    $('lookBtn').onclick = () => openLook(w);
+    $('roleBtn').onclick = e => { e.stopPropagation(); $('roleMenu').hidden = !$('roleMenu').hidden; };
     $('openTerm').onclick = () => api('/api/focus', { method: 'POST', body: JSON.stringify({ pid: wd.pid }) }).then(() => toast('Opened in iTerm')).catch(e => toast(e.message, true));
     loadChat(); chatTimer = setInterval(loadChat, 2500);
     cv.focus();

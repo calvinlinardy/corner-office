@@ -56,7 +56,9 @@ Your current session and weekly usage, styled like Claude Code's `/usage`, sit i
 Pick any worker and press **Make office manager** in their panel. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
 
 ### ✎ Name & look
-Press **✎ Name & look** in a worker's panel to rename them, choose Woman or Man, and pick one of the character styles. Styles another worker is wearing are greyed out. Your choice is saved in `~/.claude/office-settings.json`, survives `/clear` in that terminal, and only changes the office. Their Claude session isn't touched. **Reset to default** brings back the original name and look.
+Click a worker's picture in their panel to rename them and dress them head to toe, using arrows for hair, hair colour, accessory, skin, outfit and outfit colour. There's also **🎲 Surprise me**. Live previews show them walking and typing at a desk. The choice is saved in `~/.claude/office-settings.json` and survives `/clear` in that terminal. It only changes the office, not their Claude session. **Reset to default** brings back the original name and look.
+
+The badge next to their name (**Team member ▾** or **Office manager ▾**) is where you make someone office manager or send them back to a regular desk.
 
 ### ➕ Hire from the office
 Press **+ Hire**, pick a project folder and (optionally) a first task. A new iTerm2 tab opens with Claude Code running, and the new worker walks in to find a desk.
@@ -151,6 +153,7 @@ The art used by the app ships as a single packed sprite atlas (`public/atlas/`),
 pip3 install pillow
 python3 tools/setup_assets.py ~/Downloads/coppercrumb_cozy_office_workplace_v1.0.zip   # unpacks into public/assets (git-ignored)
 python3 tools/build_atlas.py                                                            # packs what the app uses into public/atlas
+python3 tools/build_people.py                                                           # packs the character layers for Name & look
 ```
 
 `setup_assets.py` also builds the custom CEO suite, the boss character and the night-time windows (`tools/build_ceo.py`).
@@ -163,6 +166,7 @@ server.js                 local server: session roster, transcripts, iTerm2 brid
 public/index.html         the whole game: rendering, pathfinding, worker behaviour, UI
 public/atlas/             packed sprite atlas + room layouts
 tools/build_atlas.py      packs the sprites the app uses into the atlas
+tools/build_people.py     packs the character layers (hair, skin, outfits, accessories)
 tools/setup_assets.py     unpacks the purchased pack (maintainers only)
 tools/build_ceo.py        builds the CEO suite, night windows and lighting
 tools/frame_screenshot.py frames README screenshots

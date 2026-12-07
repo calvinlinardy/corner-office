@@ -309,7 +309,7 @@ function looks() {
     if (!a.sessionId) continue;
     let l = L[a.sessionId];
     if (!l && a.pid && a.kind === 'interactive') l = Object.values(L).filter((x) => x.pid === a.pid).sort((x, y) => (y.at || 0) - (x.at || 0))[0];
-    if (l && (l.name || l.cast)) out[a.sessionId] = { name: l.name || null, cast: l.cast || null };
+    if (l && (l.name || l.cast || l.parts)) out[a.sessionId] = { name: l.name || null, cast: l.cast || null, parts: l.parts || null };
   }
   return out;
 }
@@ -398,12 +398,16 @@ const server = http.createServer(async (req, res) => {
       const sessionId = typeof b.sessionId === 'string' ? b.sessionId : '';
       const name = typeof b.name === 'string' ? b.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) : '';
       const cast = typeof b.cast === 'string' && /^[a-z0-9_]{1,40}$/.test(b.cast) ? b.cast : '';
+      const ok = (v) => typeof v === 'string' && /^[a-z0-9_]{0,40}$/.test(v);
+      const p = b.parts && typeof b.parts === 'object' ? b.parts : null;     // head to toe: {body, hair, outfit, acc}
+      const parts = p && ['body', 'hair', 'outfit'].every((k) => ok(p[k]) && p[k]) && (p.acc == null || ok(p.acc))
+        ? { body: p.body, hair: p.hair, outfit: p.outfit, acc: p.acc || '' } : null;
       const a = findLocal((x) => x.sessionId === sessionId);
       if (!a) return send(res, 404, { error: 'session not active' });
       const st = readSettings(); st.looks = st.looks || {};
       for (const [k, v] of Object.entries(st.looks)) if (k !== sessionId && a.pid && v.pid === a.pid) delete st.looks[k];   // one look per terminal
-      if (!name && !cast) delete st.looks[sessionId];
-      else st.looks[sessionId] = { name: name || null, cast: cast || null, pid: a.pid || null, at: Date.now() };
+      if (!name && !cast && !parts) delete st.looks[sessionId];
+      else st.looks[sessionId] = { name: name || null, cast: cast || null, parts, pid: a.pid || null, at: Date.now() };
       const keys = Object.keys(st.looks).sort((x, y) => (st.looks[y].at || 0) - (st.looks[x].at || 0));
       for (const k of keys.slice(300)) delete st.looks[k];                                          // keep the file small
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(st, null, 2));

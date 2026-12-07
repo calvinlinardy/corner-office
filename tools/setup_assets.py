@@ -61,6 +61,10 @@ def main():
         shutil.copy(os.path.join(pack, 'godot_demo', sc['name'] + '_ground.png'), os.path.join(OUT, 'ground', sc['name'] + '.png'))
     json.dump(scenes, open(os.path.join(OUT, 'scenes.json'), 'w'))
     shutil.copy(os.path.join(pack, 'LICENSE.txt'), os.path.join(OUT, 'LICENSE.txt'))
+    # character layers (skin, hair, outfit, accessory) for the Name & look editor
+    lay_out = os.path.join(OUT, 'layers')
+    counts['layers'] = copy_pngs(os.path.join(pack, 'characters', 'layers'), lay_out)
+    shutil.copy(os.path.join(pack, 'characters', 'characters.json'), os.path.join(OUT, 'characters.json'))
 
     # the boss: a suited character made from the pack's character layers
     from PIL import Image
