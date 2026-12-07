@@ -302,6 +302,18 @@ function managerSid() {
   return byPid ? byPid.sessionId : m.sessionId || null;
 }
 
+// ---------- worker looks: your chosen name + character for a session (matched by pid too, so /clear keeps it)
+function looks() {
+  const L = readSettings().looks || {}, out = {};
+  for (const a of local.list) {
+    if (!a.sessionId) continue;
+    let l = L[a.sessionId];
+    if (!l && a.pid && a.kind === 'interactive') l = Object.values(L).filter((x) => x.pid === a.pid).sort((x, y) => (y.at || 0) - (x.at || 0))[0];
+    if (l && (l.name || l.cast)) out[a.sessionId] = { name: l.name || null, cast: l.cast || null };
+  }
+  return out;
+}
+
 // ---------- plan usage (5-hour session + weekly), written by your status line script (see README) ----------
 const USAGE_FILE = path.join(CLAUDE_DIR, 'office-usage.json');
 function usage() {
@@ -366,7 +378,7 @@ const server = http.createServer(async (req, res) => {
   if (req.headers['x-office-token'] !== TOKEN) return send(res, 401, { error: 'bad token — reload the page' });
 
   try {
-    if (req.method === 'GET' && url.pathname === '/api/roster') return send(res, 200, { ...roster(), usage: usage(), manager: managerSid() });
+    if (req.method === 'GET' && url.pathname === '/api/roster') return send(res, 200, { ...roster(), usage: usage(), manager: managerSid(), looks: looks() });
 
     if (req.method === 'POST' && url.pathname === '/api/manager') {
       const { sessionId } = await readBody(req);
@@ -377,6 +389,23 @@ const server = http.createServer(async (req, res) => {
         if (!a) return send(res, 404, { error: 'session not active' });
         st.manager = { sessionId, pid: a.pid || null };
       }
+      fs.writeFileSync(SETTINGS_FILE, JSON.stringify(st, null, 2));
+      return send(res, 200, { ok: true });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/look') {
+      const b = await readBody(req);
+      const sessionId = typeof b.sessionId === 'string' ? b.sessionId : '';
+      const name = typeof b.name === 'string' ? b.name.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 24) : '';
+      const cast = typeof b.cast === 'string' && /^[a-z0-9_]{1,40}$/.test(b.cast) ? b.cast : '';
+      const a = findLocal((x) => x.sessionId === sessionId);
+      if (!a) return send(res, 404, { error: 'session not active' });
+      const st = readSettings(); st.looks = st.looks || {};
+      for (const [k, v] of Object.entries(st.looks)) if (k !== sessionId && a.pid && v.pid === a.pid) delete st.looks[k];   // one look per terminal
+      if (!name && !cast) delete st.looks[sessionId];
+      else st.looks[sessionId] = { name: name || null, cast: cast || null, pid: a.pid || null, at: Date.now() };
+      const keys = Object.keys(st.looks).sort((x, y) => (st.looks[y].at || 0) - (st.looks[x].at || 0));
+      for (const k of keys.slice(300)) delete st.looks[k];                                          // keep the file small
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(st, null, 2));
       return send(res, 200, { ok: true });
     }

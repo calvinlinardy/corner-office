@@ -55,6 +55,9 @@ Your current session and weekly usage, styled like Claude Code's `/usage`, sit i
 ### 🗂️ Your office manager
 Pick any worker and press **Make office manager** in their panel. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
 
+### ✎ Name & look
+Press **✎ Name & look** in a worker's panel to rename them, choose Woman or Man, and pick one of the character styles. Styles another worker is wearing are greyed out. Your choice is saved in `~/.claude/office-settings.json`, survives `/clear` in that terminal, and only changes the office. Their Claude session isn't touched. **Reset to default** brings back the original name and look.
+
 ### ➕ Hire from the office
 Press **+ Hire**, pick a project folder and (optionally) a first task. A new iTerm2 tab opens with Claude Code running, and the new worker walks in to find a desk.
 
