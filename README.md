@@ -53,7 +53,7 @@ Walk up and press **E** to read the conversation. Replies are typed straight int
 Your current session and weekly usage, styled like Claude Code's `/usage`, sit in the corner of the office (setup below).
 
 ### 🗂️ Your office manager
-Pick any worker and press **Make office manager** in their panel. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
+Pick any worker, click the **Team member ▾** badge next to their name and choose **Make office manager**. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
 
 ### ✎ Name & look
 Click a worker's picture in their panel to rename them and dress them head to toe, using arrows for hair, hair colour, accessory, skin, outfit and outfit colour. There's also **🎲 Surprise me**. Live previews show them walking and typing at a desk. The choice is saved in `~/.claude/office-settings.json` and survives `/clear` in that terminal. It only changes the office, not their Claude session. **Reset to default** brings back the original name and look.
@@ -80,9 +80,13 @@ The windows follow your local time. At night the lamps, screens and aquarium glo
 
 ### The worker panel
 
-Click a worker (or press **E** next to them) to see the session, the latest conversation with tool calls folded away, and a reply box. You can keep walking around with the panel open.
+Click a worker (or press **E** next to them) to see the session, the latest conversation with tool calls folded away, and a reply box. You can keep walking around with the panel open. Click their picture to change their name and look.
 
-<img src="docs/screenshots/worker-panel.png" alt="Worker panel showing a conversation about release notes, with a reply box, Sign off button and the plan usage panel" width="100%">
+<img src="docs/screenshots/worker-panel.png" alt="Worker panel showing a conversation about release notes, with a role badge, a reply box, Sign off button and the plan usage panel" width="100%">
+
+<div align="center">
+<img src="docs/screenshots/name-and-look.png" alt="The Name and look editor: walking and at-the-desk previews, a name box, and arrows for hair, hair colour, accessory, skin, outfit and outfit colour" width="42%">
+</div>
 
 ## Quick start
 

@@ -371,7 +371,7 @@ const server = http.createServer(async (req, res) => {
     const file = path.resolve(PUBLIC, rel);
     if (!file.startsWith(path.join(PUBLIC, 'atlas') + path.sep) || !/\.(png|json)$/.test(file) || !fs.existsSync(file))
       return send(res, 404, { error: 'not found' });
-    res.writeHead(200, { 'Content-Type': file.endsWith('.png') ? 'image/png' : 'application/json', 'Cache-Control': 'max-age=3600' });
+    res.writeHead(200, { 'Content-Type': file.endsWith('.png') ? 'image/png' : 'application/json', 'Cache-Control': 'no-cache' });
     return fs.createReadStream(file).pipe(res);
   }
   if (!url.pathname.startsWith('/api/')) return send(res, 404, { error: 'not found' });
