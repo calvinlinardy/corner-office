@@ -271,9 +271,10 @@ const PASSING = ['Morning, boss!', 'Hey boss!', 'Looking sharp, boss.', 'Hi boss
 // ====================================================================== assets
 // All art comes from one sprite atlas (public/atlas). img('/assets/x/y.png') cuts that frame out once and caches it.
 let ATLAS = null;
+const FRESH = '?v=' + Date.now();     // never reuse an old copy of the art or room layouts
 async function loadAtlas() {
-  const meta = await (await fetch('/atlas/office.json')).json();
-  const sheet = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('atlas image missing')); i.src = '/atlas/' + meta.image; });
+  const meta = await (await fetch('/atlas/office.json' + FRESH)).json();
+  const sheet = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('atlas image missing')); i.src = '/atlas/' + meta.image + FRESH; });
   ATLAS = { sheet, frames: meta.frames };
 }
 const imgs = {};
@@ -306,7 +307,7 @@ let forceTime = null;   // 'day' | 'night' for testing
 const isNight = () => { if (forceTime) return forceTime === 'night'; const h = new Date().getHours(); return h < 6 || h >= 19; };   // your Mac's local time
 
 async function buildWorld() {
-  scenes = await (await fetch('/atlas/scenes.json')).json();
+  scenes = await (await fetch('/atlas/scenes.json' + FRESH)).json();
   let cx = 0;
   for (const r of ROOMS) { const sc = scenes[r.scene]; r.fullW = sc.w; r.w = Math.min(r.crop, sc.w); r.h = sc.h; r.ox = cx; r.oy = 0; cx += r.w + GAP; }
   WW = cx - GAP; WH = Math.max(...ROOMS.map(r => r.h)); GW = Math.ceil(WW / CELL); GH = Math.ceil(WH / CELL);
@@ -521,8 +522,8 @@ function applyLooks() {
 // ---- custom characters, built in the browser from the pack's layers (public/atlas/people.*)
 let PEOPLE = null;
 const loadPeople = () => PEOPLE || (PEOPLE = (async () => {
-  const meta = await (await fetch('/atlas/people.json')).json();
-  const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('character parts missing')); i.src = '/atlas/' + meta.image; });
+  const meta = await (await fetch('/atlas/people.json' + FRESH)).json();
+  const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('character parts missing')); i.src = '/atlas/' + meta.image + FRESH; });
   return { ...meta, im };
 })().catch(e => { PEOPLE = null; throw e; }));
 async function layer(name) {
