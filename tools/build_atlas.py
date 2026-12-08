@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.path.join(ROOT, 'public', 'assets')
 OUT = os.path.join(ROOT, 'public', 'atlas')
-SCENES = ['open_office', 'break_room', 'meeting_reception', 'ceo_suite']
+SCENES = ['ceo_suite', 'main_office']
 WIDTH = 4096
 
 html = open(os.path.join(ROOT, 'public', 'index.html')).read()

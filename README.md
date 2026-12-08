@@ -10,7 +10,7 @@ Every active session is a worker. Walk around as the boss, see who's busy, who's
 ![Node 18+](https://img.shields.io/badge/node-18%2B-6fd39a?style=flat-square&logo=node.js&logoColor=white)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-93a6cc?style=flat-square)
 
-<img src="docs/screenshots/office-day.png" alt="The office during the day: CEO office with the office manager, Executive Suite, Break Room with guests, and Meeting Room" width="100%">
+<img src="docs/screenshots/office-day.png" alt="The office during the day: the CEO office with the office manager, next to one open-plan office with desks, a meeting table, a kitchen and a lounge with guests" width="100%">
 
 <sub>Unofficial fan project. Not affiliated with or endorsed by Anthropic.</sub>
 
@@ -29,7 +29,7 @@ When you run several Claude Code sessions at once, it's easy to lose track of wh
 <td width="50%" valign="top">
 
 ### 🧑‍💼 Sessions become workers
-Each active Claude Code session on your Mac gets a name tag and a desk anywhere in the office: the Executive Suite or the Meeting Room. Working sessions type at their desk. After finishing, or while you're talking to them, they stay at their desk for a while; later they grab coffee, play ping-pong or nap in the break room. Closed sessions walk out.
+Each active Claude Code session on your Mac gets a name tag and a desk in the open-plan office next to yours (desks first, then the meeting table). Everyone works in one room, so you can see the whole team at once. Working sessions type at their desk. After finishing, or while you're talking to them, they stay at their desk for a while; later they grab coffee, play ping-pong or nap on a beanbag in the lounge. Closed sessions walk out the door.
 
 ### 🚦 Urgency you can see
 | | Meaning |
@@ -53,7 +53,7 @@ Walk up and press **E** to read the conversation. Replies are typed straight int
 Your current session and weekly usage, styled like Claude Code's `/usage`, sit in the corner of the office (setup below).
 
 ### 🗂️ Your office manager
-Pick any worker and press **Make office manager** in their panel. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
+Pick any worker, click the **Team member ▾** badge next to their name and choose **Make office manager**. They move to the desk in the corner of your office and stay in your office. They work at their desk and stretch their legs at the fridge, the fish tank or the sofa. They tell you when someone needs you and open with a briefing when you talk to them. Their name tag is coral.
 
 ### ✎ Name & look
 Click a worker's picture in their panel to rename them and dress them head to toe, using arrows for hair, hair colour, accessory, skin, outfit and outfit colour. There's also **🎲 Surprise me**. Live previews show them walking and typing at a desk. The choice is saved in `~/.claude/office-settings.json` and survives `/clear` in that terminal. It only changes the office, not their Claude session. **Reset to default** brings back the original name and look.
@@ -64,7 +64,7 @@ The badge next to their name (**Team member ▾** or **Office manager ▾**) is 
 Press **+ Hire**, pick a project folder and (optionally) a first task. A new iTerm2 tab opens with Claude Code running, and the new worker walks in to find a desk.
 
 ### ☕ Guests
-Visitors with a **Guest** tag hang out in the break room with coffee and ping-pong, so the office never feels empty. They never use the office rooms. Set how many (0–8) with the **− / +** buttons in the header.
+Visitors with a **Guest** tag hang out in the kitchen and lounge with coffee and ping-pong, so the office never feels empty. They never take a desk. Set how many (0–8) with the **− / +** buttons in the header.
 
 ### 🌙 Day and night
 The windows follow your local time. At night the lamps, screens and aquarium glow.
@@ -80,9 +80,13 @@ The windows follow your local time. At night the lamps, screens and aquarium glo
 
 ### The worker panel
 
-Click a worker (or press **E** next to them) to see the session, the latest conversation with tool calls folded away, and a reply box. You can keep walking around with the panel open.
+Click a worker (or press **E** next to them) to see the session, the latest conversation with tool calls folded away, and a reply box. You can keep walking around with the panel open. Click their picture to change their name and look.
 
-<img src="docs/screenshots/worker-panel.png" alt="Worker panel showing a conversation about release notes, with a reply box, Sign off button and the plan usage panel" width="100%">
+<img src="docs/screenshots/worker-panel.png" alt="Worker panel showing a conversation about release notes, with a role badge, a reply box, Sign off button and the plan usage panel" width="100%">
+
+<div align="center">
+<img src="docs/screenshots/name-and-look.png" alt="The Name and look editor: walking and at-the-desk previews, a name box, and arrows for hair, hair colour, accessory, skin, outfit and outfit colour" width="42%">
+</div>
 
 ## Quick start
 
@@ -156,7 +160,7 @@ python3 tools/build_atlas.py                                                    
 python3 tools/build_people.py                                                           # packs the character layers for Name & look
 ```
 
-`setup_assets.py` also builds the custom CEO suite, the boss character and the night-time windows (`tools/build_ceo.py`).
+`setup_assets.py` also builds the custom CEO suite, the boss character and the night-time windows (`tools/build_ceo.py`), and the open-plan office (`tools/build_main.py`).
 </details>
 
 ## Project layout
@@ -164,11 +168,12 @@ python3 tools/build_people.py                                                   
 ```
 server.js                 local server: session roster, transcripts, iTerm2 bridge
 public/index.html         the whole game: rendering, pathfinding, worker behaviour, UI
-public/atlas/             packed sprite atlas + room layouts
+public/atlas/             packed sprite atlas, room layouts and character layers
 tools/build_atlas.py      packs the sprites the app uses into the atlas
 tools/build_people.py     packs the character layers (hair, skin, outfits, accessories)
 tools/setup_assets.py     unpacks the purchased pack (maintainers only)
 tools/build_ceo.py        builds the CEO suite, night windows and lighting
+tools/build_main.py       builds the open-plan office (desks, meeting table, kitchen, lounge)
 tools/frame_screenshot.py frames README screenshots
 ```
 
