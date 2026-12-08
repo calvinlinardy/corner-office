@@ -75,9 +75,8 @@ def main():
         ceo = im if ceo is None else Image.alpha_composite(ceo, im)
     ceo.save(os.path.join(OUT, 'chars', 'ceo.png'))
 
-    # the custom CEO suite, night windows and light overlays, then the open-plan office
+    # the custom CEO suite, night windows and light overlays
     subprocess.run([sys.executable, '-I', os.path.join(HERE, 'build_ceo.py'), pack], check=True)
-    subprocess.run([sys.executable, '-I', os.path.join(HERE, 'build_main.py'), pack], check=True)
     print('assets installed:', ', '.join(f'{k} {v}' for k, v in counts.items()), f'| {len(scenes)} scenes + ceo_suite')
 
 

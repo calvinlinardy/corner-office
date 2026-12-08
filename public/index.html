@@ -147,7 +147,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:#231806
   <div class="counts" id="counts"></div>
   <div class="right">
     <button class="primary" id="hireBtn" title="Open a new iTerm2 tab with Claude Code">+ Hire</button>
-    <span class="stepper" title="Visitors who hang out in the lounge"><button id="guestMinus" aria-label="Fewer guests">−</button><span id="guestN">Guests: 2</span><button id="guestPlus" aria-label="More guests">+</button></span>
+    <span class="stepper" title="Visitors who hang out in the break room"><button id="guestMinus" aria-label="Fewer guests">−</button><span id="guestN">Guests: 2</span><button id="guestPlus" aria-label="More guests">+</button></span>
     <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp;<kbd>E</kbd> interact &nbsp;<kbd>Esc</kbd> close</span>
     <span id="fresh"></span>
   </div>
@@ -216,12 +216,14 @@ const MOOD_SHORT = { approval: 'need approval', question: 'questions', report: '
 const short = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
 
 // ====================================================================== world config
-// Two rooms side by side: your office, and one open-plan office for everyone else (desks, meeting table, kitchen, lounge).
+// Rooms sit in one row, left to right. `crop` keeps only the left part of each pack scene (smaller rooms).
 const CELL = 4, GAP = 8;
 let WW = 0, WH = 0, GW = 0, GH = 0, blocked = null;
 const ROOMS = [
-  { key: 'ceo',  scene: 'ceo_suite',   label: 'CEO Office',  crop: 999 },
-  { key: 'main', scene: 'main_office', label: 'Open Office', crop: 999 },
+  { key: 'ceo',   scene: 'ceo_suite',         label: 'CEO Office',      crop: 999 },
+  { key: 'exec',  scene: 'open_office',       label: 'Executive Suite', crop: 136 },
+  { key: 'break', scene: 'break_room',        label: 'Break Room',      crop: 304 },
+  { key: 'annex', scene: 'meeting_reception', label: 'Meeting Room',    crop: 152 },
 ];
 const R = Object.fromEntries(ROOMS.map(r => [r.key, r]));
 const CONNECTORS = [];           // doorways, found automatically in buildWorld
@@ -229,6 +231,24 @@ const W = (room, x, y) => ({ x: R[room].ox + x, y: R[room].oy + y });
 const ENTRY = {};                // where new workers walk in / leave
 const CEO = {};                  // anchor points in the CEO office
 let COFFEE_POINTS = [];
+// hangout spots (room-local); seat:true = drawn seated with a sort value
+const SPOT_DEFS = {
+  break: [
+    { x: 142, y: 68, dir: 'up', anim: 'idle', kind: 'coffee' },
+    { x: 166, y: 72, dir: 'right', anim: 'idle', group: 'cooler' }, { x: 190, y: 72, dir: 'left', anim: 'idle', group: 'cooler' },
+    { x: 236, y: 70, dir: 'up', anim: 'idle', kind: 'vending' },
+    { x: 44, y: 174, dir: 'right', anim: 'idle', group: 'pong' }, { x: 116, y: 174, dir: 'left', anim: 'idle', group: 'pong' },
+    { x: 220, y: 113, dir: 'down', anim: 'sit', seat: true, sort: 120.5, group: 'sofa1' }, { x: 240, y: 113, dir: 'down', anim: 'sit', seat: true, sort: 120.5, group: 'sofa1' },
+    { x: 220, y: 175, dir: 'up', anim: 'sit', seat: true, sort: 181.5, group: 'sofa2' }, { x: 240, y: 175, dir: 'up', anim: 'sit', seat: true, sort: 181.5, group: 'sofa2' },
+    { x: 276, y: 141, dir: 'down', anim: 'sleep', seat: true, sort: 148.5, sleep: true }, { x: 278, y: 185, dir: 'down', anim: 'sleep', seat: true, sort: 192.5, sleep: true },
+  ],
+  exec: [
+    { x: 104, y: 68, dir: 'up', anim: 'idle', kind: 'coffee' }, { x: 22, y: 72, dir: 'up', anim: 'idle', kind: 'fridge' },
+  ],
+  annex: [
+    { x: 58, y: 206, dir: 'up', anim: 'idle', kind: 'coffee' },
+  ],
+};
 // sprite sheet -> the worker's first name (picked to match how each character looks)
 const CAST_NAMES = {"baker_theo": "Theo", "barista_ivy": "Ivy", "barista_max": "Max", "elder_walt": "Walter", "guest_amira": "Amira", "guest_emma": "Emma", "guest_kai": "Kai", "guest_leo": "Leo", "guest_nia": "Nia", "guest_ruby": "Ruby", "guest_sam": "Sam", "guest_yuki": "Yuki", "npc_artist": "Anna", "npc_athlete": "Marcus", "npc_baker_b": "Clara", "npc_barber": "Hugo", "npc_biker": "Jack", "npc_chef": "Diego", "npc_cosplayer": "Mia", "npc_courier": "Ben", "npc_doctor": "Daniel", "npc_farmer": "Tom", "npc_florist": "Rosie", "npc_gamer": "Ethan", "npc_gardener": "Oliver", "npc_grandma": "Margaret", "npc_grandpa": "George", "npc_nurse": "Grace", "npc_rocker": "Rex", "npc_singer": "Zara", "npc_student_a": "Elsa", "npc_student_b": "Bella", "npc_traveler": "Lucas", "npc_waiter": "Noah", "npc_waitress": "Lily"};
 const CAST = Object.keys(CAST_NAMES);
@@ -278,7 +298,7 @@ function markRect(x, y, w, h, v) {
 }
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-const SEATS = { main: [] };
+const SEATS = { exec: [], annex: [] };
 const SPOTS = [];
 let bgCanvas = null;
 const LIGHT = {};
@@ -313,14 +333,14 @@ async function buildWorld() {
         const anim = it.anim && it.anim !== 'elevator_open' ? await img(`/assets/anims/${it.anim}.png`) : null;
         items.push({ name: it.name, room: r.key, img: sp, anim, ...rect, sort: r.oy + it.sort, hasBox: !!it.box });
         if (it.box) markRect(rect.x + it.box[0] + 1, rect.y + it.box[1] + 1, it.box[2] - 2, it.box[3] - 2, 1);
-        if (it.seat) {                                  // a worker's chair: at a desk, or at the meeting table
+        if ((r.key === 'exec' || r.key === 'annex') && /^chair_(office|mesh|wood|racer)_(back|front|left|right)$/.test(it.name)) {
           const dir = { back: 'up', front: 'down', left: 'left', right: 'right' }[it.name.split('_').pop()];
-          SEATS[r.key].push({ x: rect.x + sp.width / 2, y: rect.y + (dir === 'up' ? 19 : dir === 'down' ? 26 : 24), dir, sort: r.oy + it.sort + (dir === 'up' ? -0.5 : 0.5), room: r.key, zone: it.seat });
+          SEATS[r.key].push({ x: rect.x + sp.width / 2, y: rect.y + (dir === 'up' ? 19 : dir === 'down' ? 26 : 24), dir, sort: r.oy + it.sort + (dir === 'up' ? -0.5 : 0.5), room: r.key });
         }
-        if (it.group && /^chair_visitor_/.test(it.name)) {   // café chairs: somewhere to sit and chat
+        if (r.key === 'break' && /^chair_visitor_/.test(it.name)) {
           const dir = { back: 'up', front: 'down', left: 'left', right: 'right' }[it.name.split('_').pop()];
-          SPOTS.push({ room: r.key, x: rect.x + sp.width / 2, y: rect.y + (dir === 'up' ? 19 : 25), dir, anim: 'sit', seat: true,
-            sort: r.oy + it.sort + (dir === 'up' ? -0.5 : 0.5), group: it.group, talk: true });
+          SPOTS.push({ room: 'break', x: rect.x + sp.width / 2, y: rect.y + (dir === 'up' ? 19 : 25), dir, anim: 'sit', seat: true,
+            sort: r.oy + it.sort + (dir === 'up' ? -0.5 : 0.5), group: it.x < 90 ? 't1' : 't2', talk: true });
         }
       })());
     }
@@ -344,7 +364,7 @@ async function buildWorld() {
   }
   for (let i = items.length - 1; i >= 0; i--) if (!items[i].hasBox && CONNECTORS.some(c => overlap(items[i], c))) items.splice(i, 1);
   // anchors
-  const ce = CONNECTORS[0], door = scenes.main_office.door;
+  const ce = CONNECTORS[0], ba = CONNECTORS[2];
   Object.assign(CEO, { spawn: W('ceo', 112, 150), deskDrop: W('ceo', 60, 133), deskPoint: W('ceo', 60, 130), board: W('ceo', 166, 60),
     fridge: W('ceo', 206, 66), aquarium: W('ceo', 152, 164),
     sofa: [{ x: 160, y: 115, dir: 'up', sort: 135.5 }, { x: 178, y: 115, dir: 'up', sort: 135.5 }],
@@ -352,9 +372,10 @@ async function buildWorld() {
     mgrTalk: W('ceo', 64, 168),
     chair: { ...W('ceo', 60, 88), dir: 'down', sort: R.ceo.oy + 102.5 },   // your own chair behind the desk
     doorWait: [{ x: ce.x + ce.w + 8, y: ce.y + 8 }, { x: ce.x + ce.w + 14, y: ce.y - 6 }, { x: ce.x + ce.w + 14, y: ce.y + 22 }] });
-  ENTRY.main = W('main', door.x, door.y);           // everyone comes and goes through the office door
-  ENTRY.ceo = ENTRY.main;
-  COFFEE_POINTS = scenes.main_office.spots.filter(d => d.kind === 'coffee').map(d => W('main', d.x, d.y));
+  ENTRY.exec = { x: ce.x + ce.w + 10, y: ce.y + 8 };
+  ENTRY.annex = { x: ba.x + ba.w + 10, y: ba.y + 8 };
+  ENTRY.ceo = ENTRY.exec;
+  COFFEE_POINTS = [W('break', 142, 68), W('exec', 104, 68), W('annex', 58, 206)];
   player.x = CEO.spawn.x; player.y = CEO.spawn.y;
   // extras on the CEO desk
   const phone = await img('/assets/sprites/phone_desk.png'), ring = await img('/assets/anims/phone_ringing.png');
@@ -364,9 +385,10 @@ async function buildWorld() {
   // day/night windows and light overlays
   for (const it of items) if (/^window_(wide|city|blinds|curtains)$/.test(it.name)) it.night = await img(`/assets/sprites/${it.name}_night.png`).catch(() => null);
   for (const n of ['light_sunbeam', 'light_lamp_glow', 'light_screen_glow', 'light_ceiling_pool']) LIGHT[n] = await img(`/assets/light/${n}.png`);
-  SEATS.main.sort((a, b) => (a.zone === 'desk' ? 0 : 1) - (b.zone === 'desk' ? 0 : 1) || a.y - b.y || a.x - b.x);
-  for (const r of ROOMS) for (const d of scenes[r.scene].spots || []) {      // hangout spots; seat:true = drawn seated with a sort value
-    const p = W(r.key, d.x, d.y); SPOTS.push({ ...d, room: r.key, x: p.x, y: p.y, sort: d.sort != null ? r.oy + d.sort : null });
+  for (const k of ['exec', 'annex']) SEATS[k].sort((a, b) => (a.dir === 'up' ? 0 : 1) - (b.dir === 'up' ? 0 : 1) || a.y - b.y || a.x - b.x);
+  for (const [room, defs] of Object.entries(SPOT_DEFS)) for (const d of defs) {
+    if (d.x > R[room].w - 6) continue;
+    const p = W(room, d.x, d.y); SPOTS.push({ ...d, room, x: p.x, y: p.y, sort: d.sort != null ? R[room].oy + d.sort : null });
   }
 }
 
@@ -430,25 +452,27 @@ function castFor(id) {
   return CAST[start];
 }
 // everyone shares the office: a worker's room is wherever their desk is
-const homeRoom = w => (w.seat && w.seat.room) || 'main';
-const ROOM_NAME = { main: 'Open Office', ceo: 'CEO Office' };
-const placeName = w => w.seat && w.seat.zone === 'meeting' ? 'Meeting table' : ROOM_NAME[homeRoom(w)];
+const homeRoom = w => (w.seat && w.seat.room) || 'exec';
+const ROOM_NAME = { exec: 'Executive Suite', annex: 'Meeting Room', break: 'Break Room', ceo: 'CEO Office' };
 function claimSeat(w) {
   if (isMgr(w)) return { ...CEO.mgrSeat, room: 'ceo', mgr: true };
   const taken = new Set([...workers.values()].filter(o => o !== w && o.seat).map(o => o.seat));
-  // a free desk first (stable per worker), then the meeting table; if everything is taken, stand near a desk
-  const free = SEATS.main.filter(s => !taken.has(s)), desks = free.filter(s => s.zone === 'desk'), pool = desks.length ? desks : free;
-  if (!pool.length) return { ...rand(SEATS.main), stand: true };
-  return pool[hash(w.id) % pool.length];
+  // fill the emptier room first so people spread out, then a stable desk inside it
+  const rooms = ['exec', 'annex'].map(k => ({ k, free: SEATS[k].filter(s => !taken.has(s)), used: SEATS[k].filter(s => taken.has(s)).length / SEATS[k].length }))
+    .filter(r => r.free.length).sort((a, b) => a.used - b.used);
+  if (!rooms.length) { const all = [...SEATS.exec, ...SEATS.annex]; return { ...rand(all), stand: true }; }
+  const free = rooms[0].free;
+  return free[hash(w.id) % free.length];
 }
 function releaseSpot(w) { if (w.spot) { w.spot.by = null; w.spot = null; } }
 function pickSpot(w) {
   const idleFor = Date.now() - (w.idleSince || Date.now());
+  const home = homeRoom(w);
   const done = mood(w) === 'done';
-  const free = SPOTS.filter(s => !s.by && (!s.sleep || done || idleFor > 8 * 60e3) && s.room === 'main');
+  const free = SPOTS.filter(s => !s.by && (!s.sleep || done || idleFor > 8 * 60e3) && (s.room === 'break' || s.room === home));
   if (!free.length) return null;
-  // prefer joining someone (social)
-  const scored = free.map(s => ({ s, v: Math.random() +
+  // prefer joining someone (social) and the break room
+  const scored = free.map(s => ({ s, v: Math.random() + (s.room === 'break' ? 0.4 : 0) +
     (s.group && SPOTS.some(o => o.group === s.group && o.by) ? 0.6 : 0) + (s.sleep ? (done ? 1.2 : 0.8) : 0) + (done && s.seat ? 0.4 : 0) }));
   scored.sort((a, b) => b.v - a.v);
   return scored[0].s;
@@ -704,13 +728,13 @@ function stepWorker(w, dt, now) {
 }
 
 // ====================================================================== guests
-// Visitors with a "Guest" tag. They only use the kitchen and lounge, never take a desk, and stay until you lower the count.
+// Visitors with a "Guest" tag. They only use the break room, never take a desk, and stay until you lower the count.
 const guests = [];
 const GUEST_MAX = 8;
 const GUEST_LINES = ['Hi! Just here for the coffee.', 'Nice office you’ve got!', 'Don’t mind me.', 'Is the ping-pong table free?', 'Love the plants in here.', 'Hello! Just visiting.'];
 let guestCount = 2; try { const v = localStorage.getItem('office.guestCount'); if (v != null) guestCount = Math.max(0, Math.min(GUEST_MAX, Number(v) || 0)); } catch {}
 let nextGuestAt = 0;
-const guestDoors = () => [ENTRY.main];
+const guestDoors = () => { const a = CONNECTORS[1], b = CONNECTORS[2]; return [{ x: a.x + a.w + 10, y: a.y + 8 }, { x: b.x - 10, y: b.y + 8 }]; };
 function spawnGuest(now, instant) {
   const used = new Set([...workers.values(), ...guests].map(o => o.cast));
   const free = CAST.filter(c => !used.has(c)); if (!free.length) return;
@@ -727,7 +751,7 @@ function decideGuest(g) {
   if (g.sendHome) {                                  // only leaves when you lower the guest count
     const d = rand(guestDoors()); g.leaving = true; g.path = findPath(g.x, g.y, d.x, d.y); g.moving = true; g.run = false; return;
   }
-  const free = SPOTS.filter(s => s.room === 'main' && !s.by && !s.sleep);
+  const free = SPOTS.filter(s => s.room === 'break' && !s.by && !s.sleep);
   if (!free.length) { g.plan = [{ pose: { anim: 'idle', dir: 'down', dur: 6000 } }]; return; }
   const sp = free.map(s => ({ s, v: Math.random() + (s.group && SPOTS.some(o => o.group === s.group && o.by) ? 0.5 : 0) })).sort((a, b) => b.v - a.v)[0].s;
   sp.by = g.id; g.spot = sp;
@@ -1287,7 +1311,7 @@ function openWorker(id, greet, via) {
   if (isMgr(w) && !['approval', 'question'].includes(m)) line = mgrBrief();      // your manager opens with a briefing
   if (via === 'phone') line = 'Boss! Thanks for picking up. ' + line.replace(/^.*?[!.]\s*/, '');
   if (greet) w.bubble = { text: line.length > 44 ? line.slice(0, line.indexOf(' ', 30) > 0 ? line.indexOf(' ', 30) : 40) + '…' : line, until: now + 3500 };
-  const room = placeName(w);
+  const room = ROOM_NAME[homeRoom(w)];
   const sub = `<b>${esc(wd.name)}</b> · ${isMgr(w) ? 'Office manager · ' : ''}${room} · <span class="st" style="color:${MOOD_COLOR[m]}">${MOOD_LABEL[m]}</span>${wd.inMenu ? ' · has a menu open in the terminal' : ''}${wd.startedAt ? ' · started ' + ago(wd.startedAt) : ''}`;
   if (wd.chat) {
     const badge = `<button class="role${isMgr(w) ? ' mgr' : ''}" id="roleBtn" aria-haspopup="true" title="Change role">${isMgr(w) ? 'Office manager' : 'Team member'} ▾</button>`;
@@ -1416,7 +1440,7 @@ async function loadChat() {
 
 function rowHtml(w, extra) {
   return `<div class="row" data-wid="${esc(w.id)}"><span class="dot" style="background:${MOOD_COLOR[mood(w)]}"></span>
-    <span class="t"><b>${esc(w.person)}</b> <span class="s">${esc(short(w.data.name, 40))}</span></span><span class="s">${extra || placeName(w)}</span></div>`;
+    <span class="t"><b>${esc(w.person)}</b> <span class="s">${esc(short(w.data.name, 40))}</span></span><span class="s">${extra || ROOM_NAME[homeRoom(w)]}</span></div>`;
 }
 function bindRows() { document.querySelectorAll('#dlg .row[data-wid]').forEach(r => r.onclick = () => openWorker(r.dataset.wid, false)); }
 function openDesk() {
